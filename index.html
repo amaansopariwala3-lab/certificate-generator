@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Certificate Generator</title>
+
+<!-- Libraries -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Montserrat:wght@400;700&family=Roboto&display=swap" rel="stylesheet">
+
+<style>
+    p, span, div {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: normal; /* 🔥 IMPORTANT */
+}
+.long-text {
+    display: block;
+    width: 80%;
+    margin: auto;
+    text-align: center;
+    line-height: 1.5;
+    word-break: break-word;
+}
+    #line-name {
+    border-bottom: 2px dotted #000;
+    display: inline-block;
+    min-width: 300px;
+    padding: 5px;
+}
+body{
+    background:#f5f5f5;
+    text-align:center;
+    font-family:'Roboto';
+}
+
+/* UPLOAD UI */
+.upload-box{
+    background:#fff;
+    width:320px;
+    margin:20px auto;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 4px 12px rgba(0,0,0,0.1);
+}
+
+.upload-box button{
+    margin-top:10px;
+    padding:8px 16px;
+    border:none;
+    background:#1f5aa6;
+    color:#fff;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+.note{
+    font-size:12px;
+    color:#666;
+    margin-top:8px;
+}
+
+/* OUTER BORDER */
+.outer{
+    width:1040px;
+    margin:auto;
+    padding:20px;
+    background:linear-gradient(to bottom,#1f3c88 50%, #c5a059 50%);
+}
+
+/* CERTIFICATE */
+.certificate{
+    width: 1100px;
+    background: #fff;
+
+    padding: 40px 60px 140px 60px; /* 🔥 increase bottom */
+
+    position: relative;
+    box-sizing: border-box;
+
+    border: 6px solid #c5a059;
+
+    overflow: visible;
+}
+/* ===== WATERMARK ===== */
+.watermark{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    font-size:110px;
+    font-weight:bold;
+    color:rgba(150,150,150,0.08);
+    white-space:nowrap;
+    pointer-events:none;
+    user-select:none;
+}
+
+/* INNER BORDERS */
+.certificate::before{
+    content:"";
+    position:absolute;
+    top:10px; left:10px; right:10px; bottom:10px;
+    border:3px solid #c5a059;
+}
+.certificate::after{
+    content:"";
+    position:absolute;
+    top:20px; left:20px; right:20px; bottom:20px;
+    border:1.5px solid #c5a059;
+}
+
+/* HEADER */
+.header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    position:relative;
+    z-index:1;
+}
+
+.logo img{
+    height:60px;
+    max-width:240px;
+    object-fit:contain;
+}
+
+.title{
+    text-align:center;
+    flex:1;
+}
+
+.title h1{
+    font-family:'Playfair Display';
+    font-size:42px;
+    margin:0;
+    letter-spacing:3px;
+}
+
+.subtitle{
+    font-size:12px;
+    border-top:1px solid #aaa;
+    border-bottom:1px solid #aaa;
+    padding:3px 20px;
+    display:inline-block;
+}
+
+/* HEADING */
+.conf{
+    text-align:center;
+    margin-top:20px;
+    position:relative;
+    z-index:1;
+}
+
+.conf .main{
+    font-size:20px;
+    font-weight:700;
+    color:#800020;
+}
+
+.conf .sub{
+    font-size:18px;
+    font-weight:700;
+}
+
+/* CENTER */
+.center-row{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:60px;
+    margin-top:20px;
+    position:relative;
+    z-index:1;
+}
+
+.hybrid img{width:100px;}
+
+.date{
+    background:#1f5aa6;
+    color:#fff;
+    padding:6px 18px;
+    border-radius:6px;
+}
+
+.cpd{
+    width:80px;
+    height:80px;
+    border-radius:50%;
+    background:radial-gradient(circle,#f5d17c,#c5a059);
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    font-weight:bold;
+}
+
+/* CONTENT */
+.content{
+    margin-top:25px;
+    font-size:15px;
+    line-height:2;
+    text-align:center;
+    position:relative;
+    z-index:1;
+}
+
+.line{
+    border-bottom:1px dotted #000;
+    padding:0 20px;
+    display:inline-block;
+    min-width:120px;
+}
+
+/* FOOTER */
+.footer{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    margin-top:40px;
+}
+
+/* CPD BLOCK (FIXED PERFECTLY) */
+.cpd-block{
+    display:flex;
+    align-items:center;
+    gap:12px;
+}
+
+.cpd-text{
+    text-align:right;
+    font-size:12px;
+    line-height:1.4;
+}
+
+.vline{
+    width:1.5px;
+    height:45px;
+    background:#999;
+}
+
+.cpd-logo img{
+    width:50px;
+}
+
+/* SIGNATURES */
+.signatures{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:80px;
+    flex:1;
+}
+
+.sig{
+    text-align:center;
+}
+
+.sig img{
+    width:100px;
+    height:40px;
+    object-fit:contain;
+}
+
+.sig-line{
+    border-top:1px solid #000;
+    width:140px;
+    margin:5px auto;
+}
+
+.sig-name{
+    font-size:14px;
+    font-weight:500;
+}
+
+.sig-role{
+    font-size:11px;
+    color:#444;
+}
+
+/* SEAL */
+.seal img{
+    width:90px;
+}
+
+.loader-box{
+    display:none;
+    margin-top:15px;
+    text-align:center;
+}
+
+.spinner{
+    width:35px;
+    height:35px;
+    border:4px solid #ddd;
+    border-top:4px solid #1f5aa6;
+    border-radius:50%;
+    animation:spin 0.8s linear infinite;
+    margin:0 auto 8px;
+}
+
+@keyframes spin{
+    0%{transform:rotate(0deg);}
+    100%{transform:rotate(360deg);}
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="upload-box">
+    <h3>Upload Excel</h3>
+    <input type="file" id="file"><br>
+    <button onclick="generate()">Download PDF</button>
+    <div class="note">
+        Required Columns: Name, Co-author, Paper Title
+    </div>
+</div>
+<div id="loader" class="loader-box">
+    <div class="spinner"></div>
+    <div id="loaderText">Processing...</div>
+</div>
+
+<div class="outer">
+<div id="cert" class="certificate">
+
+<!-- WATERMARK TEXT -->
+<div class="watermark">ICMOTARSS</div>
+
+<!-- HEADER -->
+<div class="header">
+    <div class="logo"><img src="iferp.png" crossorigin="anonymous"></div>
+
+    <div class="title">
+        <h1>CERTIFICATE</h1>
+        <div class="subtitle">OF PAPER PRESENTATION</div>
+    </div>
+
+    <div class="logo"><img src="ljk.png" crossorigin="anonymous"></div>
+</div>
+
+<!-- HEADING -->
+<div class="conf">
+    <div class="main">
+        3RD INTERNATIONAL CONFERENCE ON MODERN OPTIMIZATION AND
+    </div>
+    <div class="sub">
+        TECHNOLOGICAL ADVANCEMENT FOR RESILIENT SMART SYSTEMS (ICMOTARSS-2026)
+    </div>
+</div>
+
+<!-- CENTER -->
+<div class="center-row">
+    <div class="hybrid"><img src="hybrid.png" crossorigin="anonymous"></div>
+    <div class="date">06th & 07th March 2026</div>
+    <div class="cpd">
+        <div>16</div>
+        <div>CPD</div>
+        <div>HOURS</div>
+    </div>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+    This is to certify that 
+    <span class="line" id="name">Name</span> 
+    
+    
+    has successfully submitted and presented the research paper titled 
+    <span class="line" id="paper"> Title</span>
+    in person at the 3rd International Conference on Modern Optimization and Technological Advancement for Resilient Smart Systems (ICMOTARSS-2026), organized by LJK University in association with IFERP Academy, held on 06th & 07th March, 2026, in Ahmedabad, India, as a Hybrid Conference. Accredited by CPD, the conference offers 16 credit hours of professional development.
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+
+    <!-- CPD (FIXED) -->
+    <div class="cpd-block">
+        <div class="cpd-text">
+            The CPD Standards Office<br>
+            CPD PROVIDER: 41182<br>
+            2024-2026<br>
+            <span style="color:#1f5aa6;">www.cpdstandards.com</span>
+        </div>
+
+        <div class="vline"></div>
+
+        <div class="cpd-logo">
+            <img src="cpd.png" crossorigin="anonymous">
+        </div>
+    </div>
+
+    <!-- SIGNATURES -->
+    <div class="signatures">
+
+        <div class="sig">
+            <img src="sign1.png" crossorigin="anonymous">
+            <div class="sig-line"></div>
+            <div class="sig-name">Mr. Alok Manke</div>
+            <div class="sig-role">Director<br>LJICA</div>
+        </div>
+
+        <div class="sig">
+            <img src="sign2.png" crossorigin="anonymous">
+            <div class="sig-line"></div>
+            <div class="sig-name">Mr. Siddth Kumar Chhajer</div>
+            <div class="sig-role">MD & Founder, IFERP<br>Technoarete Group</div>
+        </div>
+
+        <div class="sig">
+            <img src="sign3.png" crossorigin="anonymous">
+            <div class="sig-line"></div>
+            <div class="sig-name">Mr. Rudra Bhanu Satpathy</div>
+            <div class="sig-role">CEO & Founder, IFERP<br>Technoarete Group</div>
+        </div>
+
+    </div>
+
+    <!-- SEAL -->
+    <div class="seal">
+        <img src="seal.png">
+    </div>
+
+
+</div>
+
+</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<script type="module">
+
+async function generate(){
+
+    if(!data || data.length === 0){
+        alert("No data found.");
+        return;
+    }
+
+    if(loader){
+        loader.style.display = "block";
+    }
+
+    let updatedData = [];
+
+    let total = Math.min(data.length, 200);
+
+    // 🔥 IMPORTANT: change this to your GitHub Pages URL
+   const baseURL = window.location.origin + window.location.pathname.replace("index.html", "");
+
+    for(let i = 0; i < total; i++){
+
+        try {
+
+            if(loaderText){
+                loaderText.innerText = `Processing ${i+1} / ${total}`;
+            }
+
+            let row = data[i];
+
+            let name = row.Name || "N/A";
+            let coauthor = row["Co-author"] || "";
+            let title = row.Title || "N/A";
+
+            let fullName = coauthor ? `${name}, ${coauthor}` : name;
+
+            // 🔥 CREATE LINK (NO FIREBASE)
+            let link = `${baseURL}?name=${encodeURIComponent(fullName)}&title=${encodeURIComponent(title)}`;
+
+            updatedData.push({
+                Name: name,
+                "Co-author": coauthor,
+                Title: title,
+                "Certificate Link": link
+            });
+
+        } catch(err){
+
+            console.error(`❌ Error at row ${i}:`, err);
+
+            updatedData.push({
+                Name: data[i]?.Name || "Error",
+                Title: data[i]?.Title || "Error",
+                "Certificate Link": "FAILED"
+            });
+
+        }
+
+        await new Promise(r => setTimeout(r, 10));
+    }
+
+    if(loaderText){
+        loaderText.innerText = "Creating Excel...";
+    }
+
+    let ws = XLSX.utils.json_to_sheet(updatedData);
+    let wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Certificates");
+
+    XLSX.writeFile(wb, "Certificates_With_Links.xlsx");
+
+    if(loader){
+        loader.style.display = "none";
+    }
+
+    alert("✅ Excel with certificate links generated!");
+    
+}
+window.onload = () => {
+    const params = new URLSearchParams(window.location.search);
+
+    const name = params.get("name");
+    const title = params.get("title");
+
+    document.getElementById("name").innerText = name || "Participant Name";
+    document.getElementById("paper").innerText = title || "Paper Title";
+};
+</script>
+</body>
+</html>
